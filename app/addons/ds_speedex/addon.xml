@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<addon scheme="3.0">
+    <id>ds_speedex</id>
+    <name>Speedex</name>
+    <description>Integrates BoxNow shipping services</description>
+    <version>1.0</version>
+    <priority>19000</priority>
+    <position>2200</position>
+    <supplier>Dataspot</supplier>
+    <supplier_link>https://www.dataspot.gr</supplier_link>
+
+    <settings edition_type="ROOT,ULT:VENDOR">
+        <sections>
+            <section id="general">
+                <items>
+                    <item id="username"> 
+                        <name>User name</name>
+                        <type>input</type>
+                    </item>
+                    <item id="password">
+                        <name>Password</name>
+                        <type>input</type>
+                    </item>
+                    <item id="client_id">
+                        <name>Client ID</name>
+                        <type>input</type>
+                    </item>
+                    <item id="branch_id">
+                        <name>Branch ID</name>
+                        <type>input</type>
+                    </item> 
+                    <item id="agreement_id">
+                        <name>Agreement ID</name>
+                        <type>input</type>
+                    </item>
+                     <item id="cod_id">
+                        <name>Συμπληρώστε το id της αντικαταβολής</name>
+                        <type>input</type>
+                    </item>
+                    <item id="staging_mode">
+                        <name>Ενεργοποίηση Staging Λειτουργίας</name>
+                        <type>checkbox</type>
+                        <default_value>N</default_value>
+                        <description>Επιλέξτε αν θέλετε να χρησιμοποιήσετε την υπηρεσία δοκιμών</description>
+                    </item>
+                </items>
+            </section>
+        </sections>
+    </settings>
+
+    <queries>
+        <!-- Insert shipping service -->
+        <item>
+            INSERT INTO `?:shipping_services` (`status`, `module`, `code`, `sp_file`) 
+            VALUES ('A', 'speedex', 'speedex', '')
+                    ON DUPLICATE KEY UPDATE `status` = 'A';
+        </item>
+
+
+        <item>
+            INSERT INTO `?:shippings`
+                (`company_id`, `destination`, `min_weight`, `max_weight`, `usergroup_ids`, `rate_calculation`, `service_id`, `service_params`, `localization`, `tax_ids`, `position`, `status`, `free_shipping`, `is_address_required`)
+            VALUES
+                (1, 'I', 0.000, 0.000, '0', 'M',
+                (SELECT service_id FROM `?:shipping_services` WHERE module = 'speedex' AND code = 'speedex' LIMIT 1),
+                '', '', '', 0, 'A', 'N', 'Y');
+        </item>
+
+        <item>
+            INSERT INTO `?:shipping_descriptions`
+                (`shipping_id`, `lang_code`, `shipping`, `description`)
+            SELECT shipping_id, 'el', 'SPEEDEX','TEST'
+            FROM `?:shippings`
+            WHERE service_id = (SELECT service_id FROM `?:shipping_services` WHERE module = 'speedex' AND code = 'speedex' LIMIT 1);
+        </item>
+
+
+
+
+        <!-- Uninstall shipping service -->
+         <item for="uninstall">
+            DELETE FROM `?:shipping_descriptions`
+            WHERE shipping_id IN (
+                SELECT shipping_id FROM `?:shippings`
+                WHERE service_id = (SELECT service_id FROM `?:shipping_services` WHERE module = 'speedex' AND code = 'speedex' LIMIT 1)
+            );
+        </item>
+
+        <item for="uninstall">
+            DELETE FROM `?:shippings`
+            WHERE service_id = (
+                SELECT service_id FROM `?:shipping_services`
+                WHERE module = 'speedex' AND code = 'speedex' LIMIT 1
+            );
+        </item>
+        
+        <item for="uninstall">
+            DELETE FROM `?:shipping_services` WHERE `module` = 'speedex' AND `code` = 'speedex';
+        </item>
+
+    </queries>
+
+</addon>
